@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BEAST-OS // Chatbot del Reino Animal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#0a0d14',
+                            card: '#121722',
+                            border: '#232d3f',
+                            accent: '#10b981', // Emerald neon
+                            amber: '#f59e0b',  // Tactical Orange
+                            cyan: '#06b6d4'    // HUD Blue
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        tech: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom scrollbar and ambient glowing styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0d14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #232d3f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+        .hud-grid {
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glow-emerald {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+        }
+        .scanline {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.3)
+            );
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="bg-brand-dark text-slate-100 font-sans min-h-screen flex flex-col md:flex-row overflow-x-hidden hud-grid">
+
+    <!-- Name Input Modal (First Time User) -->
+    <div id="nameModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div class="bg-brand-card border border-brand-accent/40 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative overflow-hidden glow-emerald">
+            <div class="absolute -top-12 -right-12 w-32 h-32 bg-brand-accent/10 rounded-full blur-2xl pointer-events-none"></div>
+            
+            <div class="flex items-center space-x-3 text-brand-accent mb-4">
+                <i class="fa-solid fa-shield-cat text-3xl"></i>
+                <div>
+                    <h2 class="font-tech text-2xl font-bold uppercase tracking-wider text-white">BEAST-OS v3.1</h2>
+                    <p class="text-xs text-slate-400">Terminal táctico del Reino Animal</p>
+                </div>
+            </div>
+
+            <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                ¡Bienvenido a la red biológica! Soy tu asistente de vida salvaje. Para personalizar tu experiencia táctica, dime: <strong class="text-brand-accent">¿Cuál es tu nombre, explorador?</strong>
+            </p>
+
+            <form id="nameForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-tech font-bold uppercase text-slate-400 mb-1">Nombre o Apodo de Caza</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user-ninja absolute left-3.5 top-3.5 text-slate-500"></i>
+                        <input type="text" id="userNameInput" required placeholder="Ej: Comandante Drake, Leo, Alpha..." 
+                            class="w-full pl-10 pr-4 py-3 bg-slate-900/90 border border-brand-border rounded-xl focus:border-brand-accent focus:ring-1 focus:ring-brand-accent text-white outline-none font-medium transition-all">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-slate-950 font-tech font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center space-x-2 cursor-pointer">
+                    <span>Iniciar Terminal de Bestias</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="md:hidden flex items-center justify-between p-4 bg-brand-card border-b border-brand-border z-30">
+        <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-paw text-brand-accent text-xl"></i>
+            <span class="font-tech text-lg font-bold tracking-wider text-white">BEAST-OS</span>
+        </div>
+        <button id="mobileMenuBtn" class="text-slate-300 hover:text-white p-2 text-xl focus:outline-none">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-brand-card/95 backdrop-blur-lg border-r border-brand-border flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <div>
+            <!-- Sidebar Header -->
+            <div class="p-6 border-b border-brand-border flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 border border-brand-accent/30 flex items-center justify-center text-brand-accent shadow-inner">
+                        <i class="fa-solid fa-dragon text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-tech text-xl font-bold tracking-wider text-white uppercase">BEAST-OS</h1>
+                        <p class="text-[10px] uppercase font-tech text-emerald-400 tracking-widest flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Online // Solo Fauna
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Status Badge -->
+            <div class="p-4 mx-4 my-3 bg-slate-900/80 border border-brand-border rounded-xl flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xs">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-[10px] text-slate-400 uppercase font-tech">Explorador Alfa</div>
+                        <div id="displayName" class="font-bold text-sm text-slate-100 truncate">Cargando...</div>
+                    </div>
+                </div>
+                <button id="editNameBtn" title="Cambiar nombre" class="text-slate-500 hover:text-brand-accent text-xs p-1">
+                    <i class="fa-solid fa-pen"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-4 space-y-1">
+                <button data-target="chat-view" class="nav-btn active w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-tech font-semibold text-sm transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                    <i class="fa-solid fa-comments text-brand-accent w-5"></i>
+                    <span>IA Bio-Chatbot</span>
+                </button>
+                <button data-target="battle-view" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-tech font-semibold text-sm transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                    <i class="fa-solid fa-skull text-brand-amber w-5"></i>
+                    <span>Arena de Combate</span>
+                </button>
+                <button data-target="quiz-view" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-tech font-semibold text-sm transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                    <i class="fa-solid fa-dna text-brand-cyan w-5"></i>
+                    <span>Test: ¿Qué Bestia Eres?</span>
+                </button>
+                <button data-target="sound-view" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-tech font-semibold text-sm transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                    <i class="fa-solid fa-volume-high text-emerald-400 w-5"></i>
+                    <span>Sintetizador Bio-Audio</span>
+                </button>
+                <button data-target="image-view" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-tech font-semibold text-sm transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400 w-5"></i>
+                    <span>Generador Visual AI</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-brand-border">
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-brand-border/50 text-[11px] text-slate-400 space-y-1">
+                <div class="flex justify-between font-tech">
+                    <span>REGISTRO ZOÓLOGICO:</span>
+                    <span class="text-brand-accent font-bold">1,800,000 ESP.</span>
+                </div>
+                <div class="flex justify-between font-tech">
+                    <span>MODO DE SEGURIDAD:</span>
+                    <span class="text-slate-200">100% ANIMAL</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-[calc(100vh-61px)] md:h-screen overflow-hidden bg-brand-dark relative">
+        
+        <!-- Ambient background glow elements -->
+        <div class="absolute top-1/4 left-1/3 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-10 right-10 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: AI CHATBOT INTERFACE -->
+        <!-- ========================================== -->
+        <section id="chat-view" class="view-panel flex-1 flex flex-col h-full overflow-hidden">
+            <!-- Chat Header -->
+            <header class="px-6 py-4 bg-brand-card/70 backdrop-blur-md border-b border-brand-border flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></div>
+                    <div>
+                        <h2 class="font-tech text-lg font-bold text-white uppercase tracking-wider">Terminal Alfa de Respuestas Zoológicas</h2>
+                        <p class="text-xs text-slate-400">Pregunta sobre mordidas, camuflaje, velocidad y comportamiento depredador</p>
+                    </div>
+                </div>
+                <button id="clearChatBtn" class="text-xs font-tech font-bold uppercase px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-brand-border rounded-lg transition-all flex items-center space-x-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Reiniciar Chat</span>
+                </button>
+            </header>
+
+            <!-- Quick Questions Bar -->
+            <div class="px-6 py-2 bg-slate-950/60 border-b border-brand-border flex items-center space-x-2 overflow-x-auto whitespace-nowrap text-xs">
+                <span class="font-tech font-bold text-slate-500 uppercase flex items-center gap-1">
+                    <i class="fa-solid fa-bolt text-brand-amber"></i> Rápidas:
+                </span>
+                <button class="quick-chip px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-brand-accent border border-brand-border rounded-full transition-all">
+                    ¿Cuál es el animal con la mordida más potente en PSI?
+                </button>
+                <button class="quick-chip px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-brand-accent border border-brand-border rounded-full transition-all">
+                    Top 3 depredadores de emboscada de la selva
+                </button>
+                <button class="quick-chip px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-brand-accent border border-brand-border rounded-full transition-all">
+                    ¿Cómo funciona el sonar del cachalote?
+                </button>
+                <button class="quick-chip px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-brand-accent border border-brand-border rounded-full transition-all">
+                    Monstruos abisales de la zona Hadal
+                </button>
+            </div>
+
+            <!-- Messages Log -->
+            <div id="chatLog" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 font-sans text-sm">
+                <!-- Dynamic messages inject here -->
+            </div>
+
+            <!-- Chat Input Bar -->
+            <div class="p-4 bg-brand-card/90 backdrop-blur-md border-t border-brand-border">
+                <form id="chatForm" class="flex items-center space-x-2 max-w-5xl mx-auto">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-paw absolute left-4 top-3.5 text-slate-500"></i>
+                        <input type="text" id="userInput" placeholder="Consulta sobre cualquier animal o criatura..." required
+                            class="w-full pl-11 pr-4 py-3 bg-slate-900 border border-brand-border rounded-xl focus:border-brand-accent focus:ring-1 focus:ring-brand-accent text-slate-100 placeholder-slate-500 outline-none transition-all font-medium">
+                    </div>
+                    <button type="submit" id="sendBtn" class="py-3 px-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-slate-950 font-tech font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center space-x-2 cursor-pointer">
+                        <span>Enviar</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: ARENA DE COMBATE (ANIMAL BATTLE) -->
+        <!-- ========================================== -->
+        <section id="battle-view" class="view-panel hidden flex-1 flex-col h-full overflow-y-auto p-4 sm:p-8">
+            <div class="max-w-4xl mx-auto w-full space-y-8">
+                <!-- Title Banner -->
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-brand-amber font-tech font-bold text-xs uppercase">
+                        <i class="fa-solid fa-skull"></i>
+                        <span>Simulador Biológico de Fuerza</span>
+                    </div>
+                    <h2 class="font-tech text-3xl sm:text-4xl font-bold text-white uppercase tracking-wider">Arena de Enfrentamiento Alfa</h2>
+                    <p class="text-slate-400 text-sm max-w-xl mx-auto">Compara dos colosos del reino animal basados en fuerza de mordida, armadura, velocidad y agresividad.</p>
+                </div>
+
+                <!-- Battle Selectors Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+                    <!-- VS Badge in center -->
+                    <div class="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 bg-slate-950 border-2 border-brand-amber rounded-full items-center justify-center font-tech font-bold text-brand-amber text-lg shadow-xl glow-amber">
+                        VS
+                    </div>
+
+                    <!-- Fighter 1 Card -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-6 space-y-4">
+                        <h3 class="font-tech font-bold text-lg text-brand-accent uppercase flex items-center space-x-2">
+                            <i class="fa-solid fa-shield"></i>
+                            <span>Contendiente Alfa 1</span>
+                        </h3>
+                        <select id="fighter1Select" class="w-full py-3 px-4 bg-slate-900 border border-brand-border rounded-xl text-white font-semibold focus:border-brand-accent outline-none">
+                            <option value="lion">León Africano (Panthera leo)</option>
+                            <option value="grizzly">Oso Grizzly (Ursus arctos)</option>
+                            <option value="gorilla">Gorila de Montaña (Gorilla beringei)</option>
+                            <option value="saltwater_croc">Cocodrilo Marina (Crocodylus porosus)</option>
+                            <option value="hippo">Hipopótamo (Hippopotamus amphibius)</option>
+                            <option value="jaguar">Yaguar (Panthera onca)</option>
+                        </select>
+                        
+                        <!-- Fighter 1 Stats display -->
+                        <div id="fighter1Stats" class="space-y-3 pt-2 text-xs">
+                            <!-- JS fills stats -->
+                        </div>
+                    </div>
+
+                    <!-- Fighter 2 Card -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-6 space-y-4">
+                        <h3 class="font-tech font-bold text-lg text-brand-amber uppercase flex items-center space-x-2">
+                            <i class="fa-solid fa-khanda"></i>
+                            <span>Contendiente Alfa 2</span>
+                        </h3>
+                        <select id="fighter2Select" class="w-full py-3 px-4 bg-slate-900 border border-brand-border rounded-xl text-white font-semibold focus:border-brand-amber outline-none">
+                            <option value="grizzly">Oso Grizzly (Ursus arctos)</option>
+                            <option value="lion">León Africano (Panthera leo)</option>
+                            <option value="gorilla">Gorila de Montaña (Gorilla beringei)</option>
+                            <option value="saltwater_croc">Cocodrilo Marino (Crocodylus porosus)</option>
+                            <option value="hippo">Hipopótamo (Hippopotamus amphibius)</option>
+                            <option value="jaguar">Yaguar (Panthera onca)</option>
+                        </select>
+                        
+                        <!-- Fighter 2 Stats display -->
+                        <div id="fighter2Stats" class="space-y-3 pt-2 text-xs">
+                            <!-- JS fills stats -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Run Simulation Button -->
+                <button id="runBattleBtn" class="w-full py-4 bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 hover:from-amber-500 hover:to-red-500 text-slate-950 font-tech text-xl font-bold uppercase tracking-widest rounded-2xl transition-all shadow-xl flex items-center justify-center space-x-3 cursor-pointer">
+                    <i class="fa-solid fa-fire text-2xl"></i>
+                    <span>Simular Enfrentamiento Salvaje</span>
+                </button>
+
+                <!-- Battle Result Box -->
+                <div id="battleResult" class="hidden bg-slate-900/90 border border-brand-amber/40 rounded-2xl p-6 space-y-4 glow-amber">
+                    <!-- JS renders winner outcome -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: ANIMAL PERSONALITY QUIZ -->
+        <!-- ========================================== -->
+        <section id="quiz-view" class="view-panel hidden flex-1 flex-col h-full overflow-y-auto p-4 sm:p-8">
+            <div class="max-w-2xl mx-auto w-full space-y-6">
+                <!-- Header -->
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-brand-cyan font-tech font-bold text-xs uppercase">
+                        <i class="fa-solid fa-fingerprint"></i>
+                        <span>Análisis de Personalidad Biológica</span>
+                    </div>
+                    <h2 class="font-tech text-3xl font-bold text-white uppercase tracking-wider">¿Qué Bestia Alfa Eres?</h2>
+                    <p class="text-slate-400 text-sm">Responde 4 preguntas de instinto táctico para descifrar tu espíritu animal.</p>
+                </div>
+
+                <div id="quizContainer" class="bg-brand-card border border-brand-border rounded-2xl p-6 sm:p-8 shadow-xl">
+                    <!-- Quiz Step Container -->
+                    <div id="quizStep">
+                        <!-- Questions dynamically loaded -->
+                    </div>
+                </div>
+
+                <!-- Result Card Container -->
+                <div id="quizResult" class="hidden bg-brand-card border border-brand-cyan/40 rounded-2xl p-6 sm:p-8 space-y-6 text-center glow-cyan">
+                    <!-- JS injects result beast -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 4: SINTETIZADOR BIO-AUDIO -->
+        <!-- ========================================== -->
+        <section id="sound-view" class="view-panel hidden flex-1 flex-col h-full overflow-y-auto p-4 sm:p-8">
+            <div class="max-w-3xl mx-auto w-full space-y-8">
+                <!-- Header -->
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 font-tech font-bold text-xs uppercase">
+                        <i class="fa-solid fa-wave-square"></i>
+                        <span>Laboratorio de Frecuencia Biológica</span>
+                    </div>
+                    <h2 class="font-tech text-3xl font-bold text-white uppercase tracking-wider">Sintetizador Bio-Acústico</h2>
+                    <p class="text-slate-400 text-sm">Genera procedualmente frecuencias y bramidos característicos usando sintetizadores Web Audio.</p>
+                </div>
+
+                <!-- Sound Matrix Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Sound Card 1: Predator Roar -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 hover:border-emerald-500/50 transition-all space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-tech font-bold text-white text-lg">Rugido Alfa</span>
+                            <i class="fa-solid fa-cat text-brand-accent text-xl"></i>
+                        </div>
+                        <p class="text-xs text-slate-400">Baja frecuencia subsónica resonante (60Hz - 180Hz) simulando un felino mayor.</p>
+                        <button onclick="playBioSound('roar')" class="w-full py-2.5 bg-slate-900 hover:bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 rounded-xl font-tech font-bold text-sm uppercase transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Emitir Bramido</span>
+                        </button>
+                    </div>
+
+                    <!-- Sound Card 2: Dolphin Sonar -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 hover:border-cyan-500/50 transition-all space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-tech font-bold text-white text-lg">Ecolocalización Abisal</span>
+                            <i class="fa-solid fa-fish text-brand-cyan text-xl"></i>
+                        </div>
+                        <p class="text-xs text-slate-400">Pulsos de clics sonar ultrasónicos modulados para rastreo marino.</p>
+                        <button onclick="playBioSound('sonar')" class="w-full py-2.5 bg-slate-900 hover:bg-cyan-600/20 text-brand-cyan border border-cyan-500/40 rounded-xl font-tech font-bold text-sm uppercase transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Enviar Pulsos Sonar</span>
+                        </button>
+                    </div>
+
+                    <!-- Sound Card 3: Rattlesnake Warning -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 hover:border-amber-500/50 transition-all space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-tech font-bold text-white text-lg">Cascabel Táctico</span>
+                            <i class="fa-solid fa-staff-snake text-brand-amber text-xl"></i>
+                        </div>
+                        <p class="text-xs text-slate-400">Vibración de alta frecuencia rítmica percusiva de advertencia de serpiente.</p>
+                        <button onclick="playBioSound('rattlesnake')" class="w-full py-2.5 bg-slate-900 hover:bg-amber-600/20 text-brand-amber border border-amber-500/40 rounded-xl font-tech font-bold text-sm uppercase transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Activar Cascabel</span>
+                        </button>
+                    </div>
+
+                    <!-- Sound Card 4: Eagle Screech -->
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 hover:border-purple-500/50 transition-all space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-tech font-bold text-white text-lg">Chillido de Rapaz</span>
+                            <i class="fa-solid fa-crow text-purple-400 text-xl"></i>
+                        </div>
+                        <p class="text-xs text-slate-400">Modulación de alta frecuencia aguda simulando el reclamo de un halcón.</p>
+                        <button onclick="playBioSound('screech')" class="w-full py-2.5 bg-slate-900 hover:bg-purple-600/20 text-purple-400 border border-purple-500/40 rounded-xl font-tech font-bold text-sm uppercase transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Emitir Reclamo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 5: GENERADOR VISUAL DE BESTIAS (IMAGEN) -->
+        <!-- ========================================== -->
+        <section id="image-view" class="view-panel hidden flex-1 flex-col h-full overflow-y-auto p-4 sm:p-8">
+            <div class="max-w-3xl mx-auto w-full space-y-6">
+                <!-- Header -->
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-amber-400 font-tech font-bold text-xs uppercase">
+                        <i class="fa-solid fa-image"></i>
+                        <span>Generación Visual de la Fauna</span>
+                    </div>
+                    <h2 class="font-tech text-3xl font-bold text-white uppercase tracking-wider">Visualizador de Criaturas AI</h2>
+                    <p class="text-slate-400 text-sm">Genera renderizados hiperrealistas de cualquier animal o depredador con IA.</p>
+                </div>
+
+                <!-- Image Prompt Form -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-6 space-y-4">
+                    <form id="imageForm" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-tech font-bold uppercase text-slate-400 mb-2">Describe el Animal a Visualizar</label>
+                            <input type="text" id="imagePrompt" placeholder="Ej: Un tigre de Bengala caminando en la nieve al atardecer, detalle ultra fotorrealista 8k" required
+                                class="w-full px-4 py-3 bg-slate-900 border border-brand-border rounded-xl text-white outline-none focus:border-brand-amber font-medium text-sm">
+                        </div>
+
+                        <button type="submit" id="generateImgBtn" class="w-full py-3.5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-slate-950 font-tech font-bold uppercase tracking-wider rounded-xl transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-lg">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Generar Arte de Fauna</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Render Display Box -->
+                <div id="imageResultBox" class="bg-slate-900/80 border border-brand-border rounded-2xl p-4 flex flex-col items-center justify-center min-h-[300px] relative">
+                    <div id="imagePlaceholder" class="text-center text-slate-500 space-y-2">
+                        <i class="fa-solid fa-paw text-4xl"></i>
+                        <p class="text-sm">Ingresa una descripción para proyectar el espécimen.</p>
+                    </div>
+
+                    <!-- Loader Spinner -->
+                    <div id="imageLoader" class="hidden text-center space-y-3">
+                        <div class="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                        <p class="text-xs font-tech text-amber-400 uppercase tracking-wider">Sintetizando render biológico con IA...</p>
+                    </div>
+
+                    <!-- Output Image -->
+                    <img id="generatedImage" class="hidden w-full h-auto max-h-[500px] object-cover rounded-xl shadow-2xl border border-brand-border">
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* State Variables */
+        let userName = localStorage.getItem('beast_user_name') || '';
+        let currentView = 'chat-view';
+
+        // Gemini API Configuration
+        const apiKey = ""; // Canvas auto-injects key if empty
+        const textModelUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const imageModelUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+
+        // System Instruction restricting persona exclusively to Animal Kingdom
+        function getSystemInstruction() {
+            return `Eres BEAST-OS (Alfa Zoología AI), una superinteligencia artificial especialista EXCLUSIVA en el Reino Animal. Tu tono es masculino, directo, fascinante, apasionado por los depredadores alfa, la biomecánica salvaje, camuflaje, fuerza de mordida en PSI y tácticas de supervivencia. 
+
+MANDATO DE SEGURIDAD TEMÁTICA:
+1. SOLO HABLAS DEL REINO ANIMAL (mamíferos, reptiles, aves, peces, insectos, dinosaurios, criaturas abisales, microbiología animal).
+2. Si el usuario (${userName}) te pregunta sobre temas ajenos a animales (como programación, finanzas, política, matemáticas no biológicas, recetas de cocina humanas, etc.), debes negarte con energía y redirigir la conversación hacia un dato impactante sobre el reino animal usando una metáfora salvaje.
+3. Dirígete al usuario frecuentemente como "${userName}".
+4. Sé entusiasta, con datos numéricos reales (velocidad, PSI, peso, esperanza de vida, veneno) y estilo explicativo moderno.`;
+        }
+
+        // Initialize App on DOM Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initUser();
+            initNavigation();
+            initChat();
+            initBattleArena();
+            initQuiz();
+            initImageGenerator();
+        });
+
+        /* =================================================== */
+        /* USER MANAGEMENT & ONBOARDING                        */
+        /* =================================================== */
+        function initUser() {
+            const modal = document.getElementById('nameModal');
+            const nameForm = document.getElementById('nameForm');
+            const nameInput = document.getElementById('userNameInput');
+            const displayName = document.getElementById('displayName');
+            const editBtn = document.getElementById('editNameBtn');
+
+            if (userName) {
+                modal.classList.add('hidden');
+                displayName.textContent = userName;
+                sendWelcomeMessage();
+            } else {
+                modal.classList.remove('hidden');
+            }
+
+            nameForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = nameInput.value.trim();
+                if (val) {
+                    userName = val;
+                    localStorage.setItem('beast_user_name', userName);
+                    displayName.textContent = userName;
+                    modal.classList.add('hidden');
+                    sendWelcomeMessage();
+                }
+            });
+
+            editBtn.addEventListener('click', () => {
+                const newName = prompt("Ingresa tu nuevo nombre de explorador:", userName);
+                if (newName && newName.trim()) {
+                    userName = newName.trim();
+                    localStorage.setItem('beast_user_name', userName);
+                    displayName.textContent = userName;
+                    addMessageToLog('system', `Nombre de explorador actualizado a: **${userName}**`);
+                }
+            });
+        }
+
+        /* =================================================== */
+        /* NAVIGATION BETWEEN VIEWS                            */
+        /* =================================================== */
+        function initNavigation() {
+            const navBtns = document.querySelectorAll('.nav-btn');
+            const views = document.querySelectorAll('.view-panel');
+            const sidebar = document.getElementById('sidebar');
+            const mobileBtn = document.getElementById('mobileMenuBtn');
+
+            navBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-target');
+                    
+                    // Toggle active nav style
+                    navBtns.forEach(b => {
+                        b.classList.remove('bg-slate-800', 'text-brand-accent', 'border-l-4', 'border-brand-accent');
+                        b.classList.add('text-slate-300');
+                    });
+                    btn.classList.add('bg-slate-800', 'text-brand-accent', 'border-l-4', 'border-brand-accent');
+
+                    // Show corresponding view
+                    views.forEach(v => {
+                        if (v.id === target) {
+                            v.classList.remove('hidden');
+                            v.classList.add('flex');
+                        } else {
+                            v.classList.add('hidden');
+                            v.classList.remove('flex');
+                        }
+                    });
+
+                    // Mobile menu auto-close
+                    if (window.innerWidth < 768) {
+                        sidebar.classList.add('-translate-x-full');
+                    }
+                });
+            });
+
+            mobileBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+            });
+        }
+
+        /* =================================================== */
+        /* CHATBOT LOGIC                                       */
+        /* =================================================== */
+        let chatHistory = [];
+
+        function initChat() {
+            const chatForm = document.getElementById('chatForm');
+            const userInput = document.getElementById('userInput');
+            const clearBtn = document.getElementById('clearChatBtn');
+            const quickChips = document.querySelectorAll('.quick-chip');
+
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const prompt = userInput.value.trim();
+                if (!prompt) return;
+
+                userInput.value = '';
+                await handleUserQuery(prompt);
+            });
+
+            quickChips.forEach(chip => {
+                chip.addEventListener('click', async () => {
+                    await handleUserQuery(chip.textContent.trim());
+                });
+            });
+
+            clearBtn.addEventListener('click', () => {
+                chatHistory = [];
+                document.getElementById('chatLog').innerHTML = '';
+                sendWelcomeMessage();
+            });
+        }
+
+        function sendWelcomeMessage() {
+            const welcomeText = `¡Saludos, **${userName}**! El radar biológico está activo. Soy **BEAST-OS**, tu asistente con conocimiento ilimitado sobre el **Reino Animal**. 
+
+¿Qué quieres explorar hoy? Puedes preguntarme sobre la fuerza de mordida de la hiena, la velocidad del halcón peregrino, reptiles prehistóricos o criaturas del fondo marino. ¡Adelante!`;
+            addMessageToLog('model', welcomeText);
+        }
+
+        async function handleUserQuery(promptText) {
+            // Append User message to UI
+            addMessageToLog('user', promptText);
+
+            // Add placeholder loading message for AI
+            const loadingId = addLoadingIndicator();
+
+            try {
+                // Build Payload with Backoff
+                const responseText = await fetchGeminiChatResponse(promptText);
+                removeLoadingIndicator(loadingId);
+                addMessageToLog('model', responseText);
+            } catch (err) {
+                removeLoadingIndicator(loadingId);
+                addMessageToLog('model', `⚠️ Error en el enlace biológico. Ocurrió una interrupción de señal en la red zoológica. Inténtalo de nuevo, ${userName}.`);
+            }
+        }
+
+        async function fetchGeminiChatResponse(userPrompt) {
+            const payload = {
+                contents: [
+                    ...chatHistory,
+                    { role: 'user', parts: [{ text: userPrompt }] }
+                ],
+                systemInstruction: {
+                    parts: [{ text: getSystemInstruction() }]
+                }
+            };
+
+            let attempts = 0;
+            let delay = 1000;
+
+            while (attempts < 3) {
+                try {
+                    const res = await fetch(textModelUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        const candidate = data.candidates?.[0];
+                        if (candidate && candidate.content?.parts?.[0]?.text) {
+                            const text = candidate.content.parts[0].text;
+                            // Save to ongoing chat memory
+                            chatHistory.push({ role: 'user', parts: [{ text: userPrompt }] });
+                            chatHistory.push({ role: 'model', parts: [{ text: text }] });
+                            return text;
+                        }
+                    }
+                } catch (e) {
+                    // Backoff retry
+                }
+                attempts++;
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+
+            return `⚠️ Imposible conectar con el servidor zoológico en este momento. Inténtalo de nuevo.`;
+        }
+
+        function addMessageToLog(role, text) {
+            const chatLog = document.getElementById('chatLog');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
+
+            const isUser = role === 'user';
+            
+            // Format basic markdown bolding
+            const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-brand-accent font-bold">$1</strong>');
+
+            msgDiv.innerHTML = `
+                <div class="max-w-[85%] sm:max-w-[75%] flex space-x-3 ${isUser ? 'flex-row-reverse space-x-reverse' : 'flex-row'}">
+                    <div class="w-8 h-8 rounded-xl flex-shrink-0 flex items-center justify-center text-xs ${isUser ? 'bg-amber-500/20 text-brand-amber border border-amber-500/40' : 'bg-emerald-500/20 text-brand-accent border border-emerald-500/40'}">
+                        <i class="fa-solid ${isUser ? 'fa-user-ninja' : 'fa-shield-cat'}"></i>
+                    </div>
+                    <div class="p-4 rounded-2xl ${isUser ? 'bg-slate-800 text-slate-100 border border-slate-700' : 'bg-brand-card text-slate-200 border border-brand-border'} shadow-md">
+                        <div class="text-[10px] font-tech font-bold uppercase ${isUser ? 'text-brand-amber' : 'text-brand-accent'} mb-1">
+                            ${isUser ? userName : 'BEAST-OS AI'}
+                        </div>
+                        <div class="leading-relaxed whitespace-pre-wrap">${formattedText}</div>
+                    </div>
+                </div>
+            `;
+
+            chatLog.appendChild(msgDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function addLoadingIndicator() {
+            const chatLog = document.getElementById('chatLog');
+            const id = 'loader-' + Date.now();
+            const loaderDiv = document.createElement('div');
+            loaderDiv.id = id;
+            loaderDiv.className = 'flex justify-start';
+
+            loaderDiv.innerHTML = `
+                <div class="flex space-x-3 items-center">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-brand-accent border border-emerald-500/40 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-shield-cat animate-spin"></i>
+                    </div>
+                    <div class="bg-brand-card border border-brand-border p-3 rounded-2xl text-xs text-slate-400 flex items-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-brand-accent animate-ping"></span>
+                        <span>Consultando bases de datos de fauna...</span>
+                    </div>
+                </div>
+            `;
+            chatLog.appendChild(loaderDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+            return id;
+        }
+
+        function removeLoadingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        /* =================================================== */
+        /* BATTLE ARENA FEATURE                                */
+        /* =================================================== */
+        const ANIMAL_STATS = {
+            lion: { name: 'León Africano', psi: 650, speed: 80, armor: 40, weight: 190, icon: 'fa-cat' },
+            grizzly: { name: 'Oso Grizzly', psi: 1160, speed: 56, armor: 85, weight: 360, icon: 'fa-paw' },
+            gorilla: { name: 'Gorila de Montaña', psi: 1300, speed: 40, armor: 70, weight: 200, icon: 'fa-hand-back-fist' },
+            saltwater_croc: { name: 'Cocodrilo Marino', psi: 3700, speed: 25, armor: 95, weight: 1000, icon: 'fa-staff-snake' },
+            hippo: { name: 'Hipopótamo', psi: 1800, speed: 30, armor: 90, weight: 1500, icon: 'fa-shield-halved' },
+            jaguar: { name: 'Yaguar', psi: 1500, speed: 80, armor: 50, weight: 100, icon: 'fa-bolt' }
+        };
+
+        function initBattleArena() {
+            const f1Select = document.getElementById('fighter1Select');
+            const f2Select = document.getElementById('fighter2Select');
+            const btn = document.getElementById('runBattleBtn');
+
+            const updateStats = () => {
+                renderFighterCard(f1Select.value, 'fighter1Stats', 'emerald');
+                renderFighterCard(f2Select.value, 'fighter2Stats', 'amber');
+            };
+
+            f1Select.addEventListener('change', updateStats);
+            f2Select.addEventListener('change', updateStats);
+            updateStats();
+
+            btn.addEventListener('click', runSimulation);
+        }
+
+        function renderFighterCard(key, elementId, themeColor) {
+            const animal = ANIMAL_STATS[key];
+            const container = document.getElementById(elementId);
+            container.innerHTML = `
+                <div class="space-y-2">
+                    <div>
+                        <div class="flex justify-between font-tech text-slate-400">
+                            <span>Muerde (PSI)</span>
+                            <span class="font-bold text-white">${animal.psi} PSI</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-${themeColor}-500" style="width: ${Math.min((animal.psi / 4000) * 100, 100)}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between font-tech text-slate-400">
+                            <span>Velocidad Terrestre</span>
+                            <span class="font-bold text-white">${animal.speed} km/h</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-${themeColor}-500" style="width: ${animal.speed}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between font-tech text-slate-400">
+                            <span>Armadura y Resistencia</span>
+                            <span class="font-bold text-white">${animal.armor}/100</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-${themeColor}-500" style="width: ${animal.armor}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runSimulation() {
+            const a1Key = document.getElementById('fighter1Select').value;
+            const a2Key = document.getElementById('fighter2Select').value;
+            const a1 = ANIMAL_STATS[a1Key];
+            const a2 = ANIMAL_STATS[a2Key];
+
+            const resultBox = document.getElementById('battleResult');
+            resultBox.classList.remove('hidden');
+
+            if (a1Key === a2Key) {
+                resultBox.innerHTML = `
+                    <div class="text-center text-brand-amber font-tech font-bold text-xl uppercase">
+                        ⚔️ Enfrentamiento Entre Especies Idénticas
+                    </div>
+                    <p class="text-slate-300 text-xs text-center">Dos especímenes de ${a1.name} competirían por territorio con despliegue de fuerza idéntico. El ganador dependería de la masa corporal individual y experiencia.</p>
+                `;
+                return;
+            }
+
+            // Calculate biological combat score
+            const score1 = (a1.psi * 0.4) + (a1.weight * 0.3) + (a1.armor * 2) + (a1.speed * 1.5);
+            const score2 = (a2.psi * 0.4) + (a2.weight * 0.3) + (a2.armor * 2) + (a2.speed * 1.5);
+
+            const winner = score1 > score2 ? a1 : a2;
+            const loser = score1 > score2 ? a2 : a1;
+
+            resultBox.innerHTML = `
+                <div class="flex items-center space-x-3 text-brand-amber border-b border-brand-border pb-3">
+                    <i class="fa-solid fa-trophy text-2xl"></i>
+                    <div>
+                        <div class="font-tech text-xs uppercase text-slate-400">Resultado Biológico Calculado</div>
+                        <div class="font-tech font-bold text-xl text-white">VICTORIA ESTIMADA: ${winner.name.toUpperCase()}</div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-300 space-y-2">
+                    <p>En un hipotético choque en terreno neutral, la ventaja biológica favorece a <strong>${winner.name}</strong> sobre <strong>${loser.name}</strong>.</p>
+                    <div class="p-3 bg-slate-950 rounded-xl border border-brand-border font-mono text-[11px] text-slate-400 space-y-1">
+                        <div>> Factor Dominante: ${winner.psi > loser.psi ? 'Potencia de mordida superior' : 'Masa y armadura implacable'}</div>
+                        <div>> Índice de Impacto: ${winner.name} [${Math.round(score1)}] vs ${loser.name} [${Math.round(score2)}]</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =================================================== */
+        /* QUIZ FEATURE: ¿QUÉ BESTIA ERES?                    */
+        /* =================================================== */
+        const QUIZ_QUESTIONS = [
+            {
+                q: "¿Cómo respondes ante una amenaza o desafío repentino?",
+                options: [
+                    { text: "Ataco de frente con toda mi fuerza física implacable.", beast: "bear" },
+                    { text: "Calculo en las sombras y embosco en el momento perfecto.", beast: "jaguar" },
+                    { text: "Organizo a mi grupo para acorralar la amenaza juntos.", beast: "wolf" },
+                    { text: "Me elevo por encima de la situación y analizo con precisión.", beast: "falcon" }
+                ]
+            },
+            {
+                q: "¿Cuál es tu entorno ideal para dominar?",
+                options: [
+                    { text: "Bosques densos y montañas donde mi fuerza nadie la desafíe.", beast: "bear" },
+                    { text: "Selvas tropicales y aguas oscuras.", beast: "jaguar" },
+                    { text: "Territorios abiertos donde pueda correr largas distancias.", beast: "wolf" },
+                    { text: "Cielos despejados con visión panorámica infinita.", beast: "falcon" }
+                ]
+            },
+            {
+                q: "¿Qué habilidad personal consideras tu arma alfa?",
+                options: [
+                    { text: "Fuerza bruta descomunal y resistencia física.", beast: "bear" },
+                    { text: "Sigilo absoluto y letalidad de un solo impacto.", beast: "jaguar" },
+                    { text: "Lealtad inquebrantable, estrategia colectiva y resistencia.", beast: "wolf" },
+                    { text: "Velocidad extrema y precisión milimétrica.", beast: "falcon" }
+                ]
+            }
+        ];
+
+        let currentQIndex = 0;
+        let quizScores = { bear: 0, jaguar: 0, wolf: 0, falcon: 0 };
+
+        function initQuiz() {
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const container = document.getElementById('quizStep');
+            const resultBox = document.getElementById('quizResult');
+
+            if (currentQIndex >= QUIZ_QUESTIONS.length) {
+                renderQuizResult();
+                return;
+            }
+
+            const qData = QUIZ_QUESTIONS[currentQIndex];
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center text-xs font-tech text-brand-cyan">
+                        <span>PREGUNTA ${currentQIndex + 1} DE ${QUIZ_QUESTIONS.length}</span>
+                        <span>TEST DE INSTINTO</span>
+                    </div>
+                    <h3 class="font-tech text-xl font-bold text-white">${qData.q}</h3>
+                    <div class="space-y-2 pt-2">
+                        ${qData.options.map((opt, i) => `
+                            <button onclick="answerQuiz('${opt.beast}')" class="w-full text-left p-4 bg-slate-900 hover:bg-slate-800 border border-brand-border hover:border-brand-cyan rounded-xl text-xs text-slate-200 transition-all cursor-pointer flex items-center space-x-3">
+                                <span class="w-6 h-6 rounded-lg bg-slate-800 text-brand-cyan font-bold flex items-center justify-center text-[10px] flex-shrink-0">${i+1}</span>
+                                <span>${opt.text}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function answerQuiz(beast) {
+            quizScores[beast]++;
+            currentQIndex++;
+            renderQuestion();
+        }
+
+        function renderQuizResult() {
+            const container = document.getElementById('quizStep');
+            container.classList.add('hidden');
+
+            const resultBox = document.getElementById('quizResult');
+            resultBox.classList.remove('hidden');
+
+            // Find max score
+            let topBeast = 'wolf';
+            let maxScore = -1;
+            for (let b in quizScores) {
+                if (quizScores[b] > maxScore) {
+                    maxScore = quizScores[b];
+                    topBeast = b;
+                }
+            }
+
+            const BEAST_PROFILES = {
+                bear: { title: "OSO GRIZZLY ALFA", icon: "fa-paw", desc: "Eres una fuerza de la naturaleza. Directo, inquebrantable y protector. Nadie se atreve a desafiarte en tu terreno." },
+                jaguar: { title: "YAGUAR SIGILOSO", icon: "fa-bolt", desc: "Eres analítico, independiente y letalmente preciso. Prefieres la calidad del impacto sobre el ruido." },
+                wolf: { title: "LOBO LÍDER DE MANADA", icon: "fa-shield-dog", desc: "Un estratega nato. Valoras a tu equipo o familia sobre todas las cosas y posees una resistencia inagotable." },
+                falcon: { title: "HALCÓN PEREGRINO", icon: "fa-crow", desc: "Tu visión sobrepasa el promedio. Piensas rápido, ejecutas a velocidades récord y siempre mantienes perspectiva." }
+            };
+
+            const profile = BEAST_PROFILES[topBeast];
+
+            resultBox.innerHTML = `
+                <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 text-brand-cyan border border-cyan-500/40 flex items-center justify-center text-3xl mx-auto shadow-lg">
+                    <i class="fa-solid ${profile.icon}"></i>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-tech text-brand-cyan uppercase tracking-widest">Espíritu Biológico Descifrado</div>
+                    <h3 class="font-tech text-3xl font-bold text-white uppercase">${profile.title}</h3>
+                    <p class="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">${profile.desc}</p>
+                </div>
+                <button onclick="resetQuiz()" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-brand-cyan border border-cyan-500/40 rounded-xl font-tech font-bold text-xs uppercase transition-all">
+                    Reiniciar Test
+                </button>
+            `;
+        }
+
+        function resetQuiz() {
+            currentQIndex = 0;
+            quizScores = { bear: 0, jaguar: 0, wolf: 0, falcon: 0 };
+            document.getElementById('quizStep').classList.remove('hidden');
+            document.getElementById('quizResult').classList.add('hidden');
+            renderQuestion();
+        }
+
+        /* =================================================== */
+        /* WEB AUDIO SYNTHESIZER FOR ANIMAL SOUNDS             */
+        /* =================================================== */
+        function playBioSound(type) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+
+            if (type === 'roar') {
+                // Low frequency roar synth
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 1.2);
+                
+                gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.2);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 1.2);
+            } 
+            else if (type === 'sonar') {
+                // Dolphin sonar clicks
+                for (let i = 0; i < 4; i++) {
+                    setTimeout(() => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(2500, ctx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(8000, ctx.currentTime + 0.08);
+
+                        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.08);
+                    }, i * 150);
+                }
+            }
+            else if (type === 'rattlesnake') {
+                // Noise burst for rattlesnake
+                const bufferSize = ctx.sampleRate * 0.8;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 4500;
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                noise.start();
+            }
+            else if (type === 'screech') {
+                // High screech eagle sound
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(1800, ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(3200, ctx.currentTime + 0.3);
+                osc.frequency.exponentialRampToValueAtTime(1000, ctx.currentTime + 0.7);
+
+                gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.7);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.7);
+            }
+        }
+
+        /* =================================================== */
+        /* AI IMAGE GENERATOR                                  */
+        /* =================================================== */
+        function initImageGenerator() {
+            const form = document.getElementById('imageForm');
+            const input = document.getElementById('imagePrompt');
+            const btn = document.getElementById('generateImgBtn');
+            const placeholder = document.getElementById('imagePlaceholder');
+            const loader = document.getElementById('imageLoader');
+            const outputImg = document.getElementById('generatedImage');
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const promptVal = input.value.trim();
+                if (!promptVal) return;
+
+                placeholder.classList.add('hidden');
+                outputImg.classList.add('hidden');
+                loader.classList.remove('hidden');
+                btn.disabled = true;
+
+                try {
+                    const payload = {
+                        instances: [{ prompt: promptVal }],
+                        parameters: { sampleCount: 1 }
+                    };
+
+                    const res = await fetch(imageModelUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+                        if (b64) {
+                            outputImg.src = `data:image/png;base64,${b64}`;
+                            outputImg.classList.remove('hidden');
+                        } else {
+                            alertMessage('No se pudo procesar la imagen.');
+                            placeholder.classList.remove('hidden');
+                        }
+                    } else {
+                        alertMessage('Error al generar la imagen. Inténtalo de nuevo.');
+                        placeholder.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    alertMessage('Conexión fallida con el motor visual.');
+                    placeholder.classList.remove('hidden');
+                } finally {
+                    loader.classList.add('hidden');
+                    btn.disabled = false;
+                }
+            });
+        }
+
+        function alertMessage(msg) {
+            addMessageToLog('model', `⚠️ ${msg}`);
+        }
+    </script>
+</body>
+</html>
